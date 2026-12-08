@@ -4,6 +4,7 @@ export type ScreenId =
   | 'login'
   | 'signup'
   | 'reset'
+  | 'onboarding'
   | 'home'
   | 'tasks'
   | 'taskDetails'
@@ -24,6 +25,7 @@ export const SCREEN_NAMES: Record<ScreenId, string> = {
   login: 'Login',
   signup: 'Signup',
   reset: 'Reset Password',
+  onboarding: 'Onboarding',
   home: 'Home screen',
   tasks: 'Task Lists',
   taskDetails: 'Task Details',

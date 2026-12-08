@@ -4,6 +4,7 @@ import SideMenu from './components/SideMenu'
 import { NavContext, SCREEN_NAMES, type ScreenId } from './nav'
 import { Login, ResetPassword, Signup } from './screens/auth'
 import { Home } from './screens/home'
+import { Onboarding } from './screens/onboarding'
 import {
   Calendar,
   EditEntry,
@@ -21,6 +22,7 @@ const SCREENS: Record<ScreenId, ComponentType> = {
   login: Login,
   signup: Signup,
   reset: ResetPassword,
+  onboarding: Onboarding,
   home: Home,
   tasks: TaskLists,
   taskDetails: TaskDetails,

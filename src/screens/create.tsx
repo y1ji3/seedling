@@ -1,6 +1,18 @@
 import { useState, type ReactNode } from 'react'
 import { useNav, type ScreenId } from '../nav'
-import { Button, Check, CloseButton, Field, Input, PageTitle, Screen, Segmented, Sprouts, TextArea } from '../components/ui'
+import { Button, Check, CloseButton, Disclosure, Field, Input, PageTitle, Screen, Segmented, Sprouts, TextArea } from '../components/ui'
+import {
+  CategoryField,
+  DrainersField,
+  EnergizersField,
+  EnergyCostField,
+  EnergyField,
+  FirstStepField,
+  LocationField,
+  NotesField,
+  RecoveryField,
+  TitleField,
+} from '../components/fields'
 
 type Kind = 'Task' | 'Event' | 'Journal'
 const KIND_SCREEN: Record<Kind, ScreenId> = { Task: 'newTask', Event: 'newEvent', Journal: 'newJournal' }
@@ -12,12 +24,15 @@ function CreateSheet({
   subtitle,
   kind,
   action,
+  onAction,
   children,
 }: {
   title: string
   subtitle?: string
   kind: Kind
   action: string
+  /** Defaults to submitting (→ Created). Multi-step sheets override it. */
+  onAction?: () => void
   children: ReactNode
 }) {
   const { go, back } = useNav()
@@ -32,7 +47,7 @@ function CreateSheet({
           <CloseButton onClick={back} />
         </div>
       }
-      bottom={<Button onClick={() => go('created')}>{action}</Button>}
+      bottom={<Button onClick={onAction ?? (() => go('created'))}>{action}</Button>}
     >
       <div className="mt-3">
         <Segmented options={KINDS} value={kind} onChange={(k) => go(KIND_SCREEN[k])} />
@@ -42,26 +57,20 @@ function CreateSheet({
   )
 }
 
+/** Only the title and date are needed up front; the rest is optional. */
 export function NewTask() {
   return (
     <CreateSheet title="New Task" kind="Task" action="Submit">
-      <Field label="Title">
-        <Input placeholder="title" autoFocus />
+      <TitleField placeholder="What do you need to do?" />
+      <Field label="Due date">
+        <Input type="date" className="text-label" />
       </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Text">
-          <Input placeholder="Text" />
-        </Field>
-        <Field label="Text">
-          <Input placeholder="Text" />
-        </Field>
-      </div>
+      <Disclosure label="Add more details">
+        <EnergyCostField />
+        <FirstStepField />
+        <CategoryField />
+        <NotesField />
+      </Disclosure>
     </CreateSheet>
   )
 }
@@ -69,47 +78,59 @@ export function NewTask() {
 export function NewEvent() {
   return (
     <CreateSheet title="New Event" kind="Event" action="Submit">
-      <Field label="Title">
-        <Input placeholder="title" autoFocus />
-      </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
+      <TitleField placeholder="What’s happening?" />
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Text">
-          <Input placeholder="Text" />
-        </Field>
         <Field label="Date">
           <Input type="date" className="text-label" />
         </Field>
+        <Field label="Time">
+          <Input type="time" className="text-label" />
+        </Field>
       </div>
+      <Disclosure label="Add more details">
+        <LocationField />
+        <RecoveryField />
+        <CategoryField />
+        <NotesField />
+      </Disclosure>
     </CreateSheet>
   )
 }
 
+/** A two-step check-in: rate energy first, then write — one question per screen. */
 export function NewJournalEntry() {
+  const { go } = useNav()
+  const [step, setStep] = useState<1 | 2>(1)
   const [sprouts, setSprouts] = useState(3)
   return (
-    <CreateSheet title="New Journal Entry" subtitle="date" kind="Journal" action="Complete">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-label text-ink">Sprouts</span>
-        <Sprouts count={sprouts} total={5} onSelect={setSprouts} size="lg" />
-      </div>
-      <Field label="Entry">
-        <TextArea rows={6} placeholder="Text" />
-      </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
-      <Field label="Text">
-        <Input placeholder="Text" />
-      </Field>
+    <CreateSheet
+      title="New Journal Entry"
+      subtitle={`date · Step ${step} of 2`}
+      kind="Journal"
+      action={step === 1 ? 'Next' : 'Complete'}
+      onAction={step === 1 ? () => setStep(2) : () => go('created')}
+    >
+      {step === 1 ? (
+        <div className="flex flex-col items-center gap-4 py-10 text-center">
+          <div>
+            <h2 className="text-section text-ink">How’s your energy today?</h2>
+            <p className="mt-1 text-label font-medium text-muted">Tap a sprout: 1 is running on empty, 5 is a full tank.</p>
+          </div>
+          <Sprouts count={sprouts} total={5} onSelect={setSprouts} size="lg" />
+          <p className="text-label font-medium text-muted">{sprouts} of 5 sprouts</p>
+        </div>
+      ) : (
+        <>
+          <EnergyField value={sprouts} onChange={setSprouts} />
+          <Field label="Journal entry">
+            <TextArea rows={6} placeholder="How did today go? A few lines is plenty." autoFocus />
+          </Field>
+          <Disclosure label="Add more details">
+            <EnergizersField />
+            <DrainersField />
+          </Disclosure>
+        </>
+      )}
     </CreateSheet>
   )
 }
